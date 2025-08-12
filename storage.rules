@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// Cloud Storage security rules
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Allow authenticated users to upload complaint attachments
+    match /complaints/{userId}/{complaintId}/{fileName} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow delete: if false; // Prevent deletion of evidence
+    }
+    
+    // Allow authenticated users to access their own files
+    match /users/{userId}/{fileName} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Public assets (logos, etc.)
+    match /public/{allPaths=**} {
+      allow read: if true;
+      allow write: if false; // Only admins can upload public assets
+    }
+    
+    // Deny all other access
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
